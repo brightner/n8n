@@ -220,6 +220,29 @@ function onJumperFocus(event: FocusEvent) {
 	input.addEventListener('blur', listeners.onBlur);
 }
 
+let keyboardActivation: { button: HTMLButtonElement; list: HTMLElement } | undefined;
+
+function handlePagerClick(event: MouseEvent) {
+	const { target: button, currentTarget: list } = event;
+	keyboardActivation =
+		event.detail === 0 && button instanceof HTMLButtonElement && list instanceof HTMLElement
+			? { button, list }
+			: undefined;
+}
+
+watch(currentPage, async () => {
+	const activation = keyboardActivation;
+	keyboardActivation = undefined;
+	if (!activation || document.activeElement !== activation.button) return;
+
+	await nextTick();
+	if (!activation.button.disabled) return;
+	const active = document.activeElement;
+	if (active !== activation.button && active !== document.body) return;
+
+	activation.list.querySelector<HTMLButtonElement>('button[aria-current="page"]:enabled')?.focus();
+});
+
 function handlePagerKeydown(event: KeyboardEvent) {
 	if (props.disabled) return;
 	if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
@@ -275,6 +298,8 @@ function handlePagerKeydown(event: KeyboardEvent) {
 				v-slot="{ items }"
 				:class="$style.paginationList"
 				data-test-id="pagination-list"
+				@click.capture="handlePagerClick"
+				@focusout="keyboardActivation = undefined"
 				@keydown="handlePagerKeydown"
 			>
 				<N8nTooltip

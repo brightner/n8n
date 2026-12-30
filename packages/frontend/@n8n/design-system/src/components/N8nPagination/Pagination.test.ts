@@ -3,6 +3,7 @@ import { render, waitFor } from '@testing-library/vue';
 
 import Pagination from './Pagination.vue';
 import { PAGINATION_ALL_ITEMS_PER_PAGE } from './Pagination.types';
+import { createComponentRenderer } from '../../__tests__/render';
 
 describe('components/N8nPagination', () => {
 	describe('rendering', () => {
@@ -505,6 +506,65 @@ describe('components/N8nPagination', () => {
 	});
 
 	describe('keyboard navigation', () => {
+		const renderPager = createComponentRenderer(Pagination);
+		const threePages = { total: 60, itemsPerPage: 20 };
+
+		it('keeps Next focused until the last page is accepted, then lets the user go back', async () => {
+			const user = userEvent.setup();
+			const { getByRole, emitted, rerender } = renderPager({ props: { ...threePages, page: 1 } });
+			const next = getByRole('button', { name: 'Next page' });
+
+			await user.tab();
+			await user.keyboard('{ArrowRight}{ArrowRight}{ArrowRight}{Enter}');
+			expect(emitted('update:page')).toEqual([[2]]);
+			await rerender({ ...threePages, page: 2 });
+			expect(next).toHaveFocus();
+
+			await user.keyboard('{Enter}');
+			expect(next).toHaveFocus();
+			await rerender({ ...threePages, page: 3 });
+			expect(next).toBeDisabled();
+			await waitFor(() => expect(getByRole('button', { name: 'Page 3' })).toHaveFocus());
+
+			await user.keyboard('{ArrowLeft}{Enter}');
+			expect(emitted('update:page')).toEqual([[2], [3], [2]]);
+		});
+
+		it('moves focus to the first page when Space disables Previous', async () => {
+			const user = userEvent.setup();
+			const { getByRole, emitted } = renderPager({ props: { ...threePages, defaultPage: 2 } });
+
+			await user.tab();
+			await user.keyboard(' ');
+
+			expect(getByRole('button', { name: 'Previous page' })).toBeDisabled();
+			expect(getByRole('button', { name: 'Page 1' })).toHaveFocus();
+			await user.keyboard('{ArrowRight}{Enter}');
+			expect(emitted('update:page')).toEqual([[1], [2]]);
+		});
+
+		it('does not focus the page number after a mouse click on Next', async () => {
+			const user = userEvent.setup();
+			const { getByRole } = renderPager({ props: { ...threePages, defaultPage: 2 } });
+			const next = getByRole('button', { name: 'Next page' });
+
+			await user.click(next);
+
+			expect(next).toBeDisabled();
+			expect(getByRole('button', { name: 'Page 3' })).not.toHaveFocus();
+		});
+
+		it('leaves focus where the user moved it while waiting for a page change', async () => {
+			const user = userEvent.setup();
+			const { getByRole, rerender } = renderPager({ props: { ...threePages, page: 2 } });
+
+			await user.tab();
+			await user.keyboard('{Enter}{ArrowRight}{ArrowRight}');
+			await rerender({ ...threePages, page: 1 });
+
+			expect(getByRole('button', { name: 'Page 2' })).toHaveFocus();
+		});
+
 		it('should move focus across enabled pager buttons with arrow keys', async () => {
 			const wrapper = render(Pagination, {
 				props: {
