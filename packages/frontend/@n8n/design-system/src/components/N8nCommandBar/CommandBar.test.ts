@@ -119,6 +119,40 @@ describe('N8nCommandBar', () => {
 		expect(wrapper.emitted('update:query')).toEqual([['s']]);
 	});
 
+	it('keeps editing and selects the highlighted command after clicking a section title', async () => {
+		const user = userEvent.setup();
+		const rename = { id: 'rename', title: 'Rename workflow' };
+		const wrapper = await renderCommandBar({
+			sections: [{ id: 'actions', title: 'Actions', items: [rename] }],
+		});
+		const input = getInput();
+		await waitFor(() => expect(input).toHaveFocus());
+
+		await user.keyboard('rena');
+		await user.click(within(screen.getByRole('listbox')).getByText('Actions'));
+		await user.keyboard('{Backspace}{Enter}');
+
+		expect(input).toHaveValue('ren');
+		expect(input).toHaveFocus();
+		expect(wrapper.emitted('select')).toEqual([[rename, { newTab: false }]]);
+	});
+
+	it('leaves Backspace and Enter to the focused close button', async () => {
+		const user = userEvent.setup();
+		const wrapper = await renderCommandBar({ query: 'sync' });
+		await waitFor(() => expect(getInput()).toHaveFocus());
+		const close = screen.getByRole('button', { name: 'Close' });
+		close.focus();
+
+		await user.keyboard('{Backspace}');
+		expect(close).toHaveFocus();
+		expect(wrapper.emitted('update:query')).toBeUndefined();
+		await user.keyboard('{Enter}');
+
+		expect(wrapper.emitted('update:open')).toEqual([[false]]);
+		expect(wrapper.emitted('select')).toBeUndefined();
+	});
+
 	// AI-2833: Clicking inside the open command bar must not stop keyboard input.
 	it.each(['s', '?'])(
 		'recovers focus and keeps the printable character %s after blur',
@@ -128,7 +162,7 @@ describe('N8nCommandBar', () => {
 			const input = getInput();
 			await waitFor(() => expect(input).toHaveFocus());
 
-			await user.click(screen.getByText('Recent'));
+			await user.click(screen.getByRole('listbox'));
 			expect(screen.getByTestId('command-bar')).toBeInTheDocument();
 			expect(input).not.toHaveFocus();
 
@@ -148,11 +182,11 @@ describe('N8nCommandBar', () => {
 			const wrapper = await renderCommandBar();
 			const input = getInput();
 			await waitFor(() => expect(input).toHaveFocus());
-			const header = screen.getByText('Recent');
-			await user.click(header);
+			const list = screen.getByRole('listbox');
+			await user.click(list);
 			expect(input).not.toHaveFocus();
 
-			await fireEvent.keyDown(header, {
+			await fireEvent.keyDown(list, {
 				key,
 				ctrlKey: true,
 				altKey: true,
@@ -173,10 +207,10 @@ describe('N8nCommandBar', () => {
 			const wrapper = await renderCommandBar();
 			const input = getInput();
 			await waitFor(() => expect(input).toHaveFocus());
-			const header = screen.getByText('Recent');
-			await user.click(header);
+			const list = screen.getByRole('listbox');
+			await user.click(list);
 
-			await fireEvent.keyDown(header, { key: 's', ...modifiers });
+			await fireEvent.keyDown(list, { key: 's', ...modifiers });
 
 			expect(input).not.toHaveFocus();
 			expect(input).toHaveValue('');
@@ -196,7 +230,7 @@ describe('N8nCommandBar', () => {
 			await waitFor(() => expect(input).toHaveFocus());
 			if (initialKeys) await user.keyboard(initialKeys);
 
-			await user.click(screen.getByText('Recent'));
+			await user.click(screen.getByRole('listbox'));
 			expect(screen.getByTestId('command-bar')).toBeInTheDocument();
 			expect(input).not.toHaveFocus();
 
@@ -218,7 +252,7 @@ describe('N8nCommandBar', () => {
 		const input = getInput();
 		await waitFor(() => expect(input).toHaveFocus());
 
-		await user.click(screen.getByText('Recent'));
+		await user.click(screen.getByRole('listbox'));
 		expect(screen.getByTestId('command-bar')).toBeInTheDocument();
 		expect(input).not.toHaveFocus();
 
@@ -282,12 +316,12 @@ describe('N8nCommandBar', () => {
 		const input = getInput() as HTMLInputElement;
 		await waitFor(() => expect(input).toHaveFocus());
 		input.setSelectionRange(testCase.start, testCase.end, testCase.direction);
-		const header = screen.getByText('Recent');
-		await user.click(header);
+		const list = screen.getByRole('listbox');
+		await user.click(list);
 		expect(input).not.toHaveFocus();
 
 		// Dispatch on the old target without a simulated input default action.
-		await fireEvent.keyDown(header, { key: testCase.key, shiftKey: testCase.shiftKey });
+		await fireEvent.keyDown(list, { key: testCase.key, shiftKey: testCase.shiftKey });
 
 		expect(input).toHaveFocus();
 		expect(input.selectionStart).toBe(testCase.expectedStart);

@@ -438,7 +438,12 @@ onBeforeUnmount(() => {
 				@scroll="maybeLoadMore"
 			>
 				<template v-for="row in rows" :key="row.key">
-					<div v-if="row.type === 'header'" role="presentation" :class="$style.sectionHeader">
+					<div
+						v-if="row.type === 'header'"
+						role="presentation"
+						:class="$style.sectionHeader"
+						@mousedown.prevent
+					>
 						{{ row.title }}
 					</div>
 					<N8nCommandBarItem
