@@ -1,6 +1,8 @@
+import userEvent from '@testing-library/user-event';
 import { fireEvent, render, waitFor } from '@testing-library/vue';
 import { createRouter, createWebHistory } from 'vue-router';
 
+import { createComponentRenderer } from '../../__tests__/render';
 import IconPicker from '.';
 
 // Mock the lazy-loaded data modules
@@ -333,6 +335,24 @@ describe('IconPicker', () => {
 			type: 'emoji',
 			value: '😀',
 		});
+	});
+
+	it('lets users edit the search with horizontal arrows before entering the grid', async () => {
+		const user = userEvent.setup();
+		const { getByRole, findByRole } = createComponentRenderer(IconPicker)({
+			props: { buttonTooltip: 'Select an icon' },
+		});
+		await user.click(getByRole('button', { name: 'Select an icon' }));
+		const search = await findByRole('textbox');
+		await user.type(search, 'le');
+		await findByRole('gridcell', { name: 'Smile' });
+
+		await user.keyboard('{ArrowLeft}ov');
+		expect(search).toHaveValue('love');
+		expect(getByRole('gridcell', { name: 'Heart' })).toBeVisible();
+
+		await user.keyboard('{ArrowRight}d');
+		expect(search).toHaveValue('loved');
 	});
 
 	it('supports keyboard navigation and selection from the search input', async function () {

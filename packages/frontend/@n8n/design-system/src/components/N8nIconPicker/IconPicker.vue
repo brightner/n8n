@@ -397,6 +397,9 @@ function handlePickerKeydown(event: KeyboardEvent) {
 
 	if (!['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(event.key)) return;
 
+	const isHorizontal = event.key === 'ArrowLeft' || event.key === 'ArrowRight';
+	if (isHorizontal && searchQuery.value.length > 0 && !hasActiveItem.value) return;
+
 	hideItemTooltip();
 	const coordinates = getPickerCoordinates(activeRows.value);
 	if (coordinates.length === 0) return;
