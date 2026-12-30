@@ -1,4 +1,6 @@
 <script lang="ts" setup>
+import { Primitive } from 'reka-ui';
+
 interface TagProps {
 	text: string;
 	clickable?: boolean;
@@ -12,16 +14,20 @@ withDefaults(defineProps<TagProps>(), {
 </script>
 
 <template>
-	<span
+	<Primitive
+		:as="clickable ? 'button' : 'span'"
+		:type="clickable ? 'button' : undefined"
 		:class="['n8n-tag', $style.tag, $style[size], { [$style.clickable]: clickable }]"
 		v-bind="$attrs"
 	>
 		<slot v-if="$slots['tag']" name="tag" />
 		<span v-else :class="$style.text">{{ text }}</span>
-	</span>
+	</Primitive>
 </template>
 
 <style lang="scss" module>
+@use '../../css/mixins/focus';
+
 .tag {
 	display: flex;
 	align-items: center;
@@ -40,11 +46,18 @@ withDefaults(defineProps<TagProps>(), {
 	user-select: none;
 
 	&.clickable {
+		appearance: none;
+		font-weight: inherit;
 		cursor: pointer;
 
 		&:hover {
 			background-color: var(--tag--color--background--hover);
 			border-color: var(--tag--border-color--hover);
+		}
+
+		&:focus-visible {
+			@include focus.focus-ring-with-border;
+			outline-offset: calc(-1 * var(--focus--border-width));
 		}
 	}
 }
