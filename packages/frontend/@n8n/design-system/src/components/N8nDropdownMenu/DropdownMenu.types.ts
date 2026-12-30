@@ -95,6 +95,7 @@ export type DropdownMenuItemProps<T = string, D = never> = {
 	testId?: string;
 	/** Display text for the item */
 	label: string;
+	href?: string;
 	/** Icon or emoji displayed before the label */
 	icon?: IconOrEmoji;
 	/** Size of the leading icon. */

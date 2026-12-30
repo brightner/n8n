@@ -1,10 +1,11 @@
 import userEvent from '@testing-library/user-event';
 import { render, waitFor } from '@testing-library/vue';
 import { defineComponent } from 'vue';
-import { createRouter, createWebHistory } from 'vue-router';
+import { createMemoryHistory, createRouter, createWebHistory } from 'vue-router';
 
 import Breadcrumbs from '.';
 import type { PathItem } from './Breadcrumbs.vue';
+import { createComponentRenderer } from '../../__tests__/render';
 
 // Simple mock for the N8nDropdownMenu component to test hidden items and events
 const N8nDropdownMenuMock = defineComponent({
@@ -62,6 +63,46 @@ const N8nDropdownMenuMock = defineComponent({
 const router = createRouter({
 	history: createWebHistory(),
 	routes: [{ path: '/', component: { template: '<div>Home</div>' } }],
+});
+
+describe('Hidden folder links', () => {
+	const parent = { id: 'west', label: 'West', href: '/projects/local/folders/west/workflows' };
+	const renderBreadcrumbs = createComponentRenderer(Breadcrumbs);
+
+	async function openMenu() {
+		const user = userEvent.setup();
+		const folderRouter = createRouter({
+			history: createMemoryHistory('#'),
+			routes: router.options.routes,
+		});
+		const { getByRole, findByRole, emitted } = renderBreadcrumbs({
+			props: {
+				items: [{ id: 'east', label: 'East' }],
+				hiddenItems: Promise.resolve([parent]),
+			},
+			global: { plugins: [folderRouter] },
+		});
+		await user.click(getByRole('button', { name: 'Show more items' }));
+		const folder = await findByRole('menuitem', { name: 'West' });
+		return { user, folder, emitted };
+	}
+
+	it.each(['Meta', 'Control', 'Shift'])('leaves %s-click to the browser', async (modifier) => {
+		const { user, folder, emitted } = await openMenu();
+		await user.keyboard(`{${modifier}>}`);
+		await user.click(folder);
+		await user.keyboard(`{/${modifier}}`);
+
+		expect(emitted().itemSelected).toBeUndefined();
+		expect(folder).toHaveAttribute('href', '#/projects/local/folders/west/workflows');
+	});
+
+	it('selects the parent folder once on a plain click', async () => {
+		const { user, folder, emitted } = await openMenu();
+		await user.click(folder);
+
+		expect(emitted().itemSelected).toEqual([[parent]]);
+	});
 });
 
 describe('Breadcrumbs', async () => {

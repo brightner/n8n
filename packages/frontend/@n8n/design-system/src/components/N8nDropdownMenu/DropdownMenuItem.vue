@@ -14,6 +14,7 @@ import { computed, inject, nextTick, onBeforeUnmount, ref, useCssModule, watch }
 import { useScrollEdges } from '../../composables/useScrollEdges';
 import Icon from '../N8nIcon/Icon.vue';
 import N8nLoading from '../N8nLoading';
+import N8nRoute from '../N8nRoute';
 import {
 	DropdownMenuPortalTargetKey,
 	DropdownMenuSubMaxHeightKey,
@@ -124,6 +125,15 @@ const titleAttr = computed(() => (props.label.length >= 20 ? props.label : undef
 
 const handleSelect = (value: T) => {
 	emit('select', value);
+};
+
+const handleLinkClick = (event: MouseEvent) => {
+	if (!props.href || props.disabled) return;
+	if (event.metaKey || event.ctrlKey || event.shiftKey || event.button === 1) {
+		event.stopPropagation();
+	} else {
+		event.preventDefault();
+	}
 };
 
 const handleItemSelect = (event: Event) => {
@@ -562,6 +572,8 @@ onBeforeUnmount(() => {
 		<DropdownMenuItemTooltip v-else :content="hoverTooltip">
 			<DropdownMenuItem
 				:id="htmlId"
+				:as="href && !disabled ? N8nRoute : 'div'"
+				:to="disabled ? undefined : href"
 				:data-virtual-highlighted="highlighted ? '' : undefined"
 				:disabled="disabled"
 				:data-test-id="testId"
@@ -570,6 +582,7 @@ onBeforeUnmount(() => {
 					props.class,
 					{ 'is-disabled': !!disabled, [$style.destructive]: destructive },
 				]"
+				@click.capture="handleLinkClick"
 				@pointermove.capture="handlePointerMove"
 				@select="handleItemSelect"
 			>

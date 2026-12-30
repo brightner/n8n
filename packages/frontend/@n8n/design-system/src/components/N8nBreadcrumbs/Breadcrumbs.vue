@@ -84,6 +84,7 @@ const hiddenItemActions = computed((): Array<DropdownMenuItemProps<string>> => {
 		id: item.id,
 		testId: `action-${item.id}`,
 		label: item.label,
+		href: item.href,
 		icon: item.icon,
 		disabled: false,
 	}));
